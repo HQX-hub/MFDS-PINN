@@ -12,8 +12,8 @@ and a stream-function–pressure–stress formulation.
 
 ## Data
 
-The reference data come from publicly available datasets on open-source
-platforms and CFD simulations performed using **OpenFOAM**.
+The reference data include publicly available datasets from open-source
+platforms and numerical simulation data.
 
 Datasets are not included in this repository. Running the code requires
 compatible `.mat` or `.npz` input data.
