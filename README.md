@@ -1,38 +1,23 @@
 # MFDS-PINN
 
-Project page for:
+Basic implementation of MFDS-PINN for sparse reconstruction of
+two-dimensional unsteady flow and temperature fields around obstacles.
 
-**Causal Physics-Informed Reconstruction of Unsteady Flow Around Obstacles**
+## Code
 
-## Overview
+[MFDS.py](MFDS.py) contains the basic model, training, and evaluation
+workflow, combining mixed-feature embeddings, causal temporal attention,
+and a stream-function–pressure–stress formulation.
 
-MFDS-PINN is a physics-informed framework for sparse spatiotemporal
-reconstruction of two-dimensional unsteady flows around obstacles.
 
-The framework combines mixed-feature embeddings, masked local temporal
-attention, and a mixed-variable stream-function–pressure–stress
-formulation. It is also extended to reconstruct coupled flow and
-temperature fields in mixed-convection cases.
+## Data
 
-## Current status
+The reference data come from publicly available datasets on open-source
+platforms and CFD simulations performed using **OpenFOAM**.
 
-This repository currently serves as the official project page for the
-manuscript.
+Datasets are not included in this repository. Running the code requires
+compatible `.mat` or `.npz` input data.
 
-The full source code and reproducibility package have not yet been
-publicly released.
+## Release status
 
-## Code release
-
-The complete implementation, benchmark configurations, environment
-specification, training and evaluation scripts, and instructions for
-reproducing the reported results will be released in this repository
-upon acceptance of the manuscript and before final publication.
-
-Data sources, data-access instructions, and preprocessing procedures
-will be documented alongside the code release.
-
-## Publication information
-
-The manuscript is currently under review. Publication details and
-citation information will be added when available.
+This repository provides the basic implementation. This repository provides the basic implementation of MFDS-PINN. The associated datasets and final source code are available upon reasonable request.
