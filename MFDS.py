@@ -1,4 +1,3 @@
-"""Basic MFDS-PINN implementation for nondimensional two-dimensional wakes."""
 from __future__ import annotations
 
 import argparse
@@ -13,7 +12,6 @@ from torch import nn
 
 
 def grad(q, x):
-    """Differentiate one scalar per independent batch sample."""
     return torch.autograd.grad(q.sum(), x, create_graph=True, retain_graph=True)[0]
 
 
@@ -23,7 +21,6 @@ def lhs_sample(n, low, high, rng):
 
 
 class CausalSelfAttention(nn.Module):
-    """Explicit attention operations support higher-order automatic differentiation."""
     def __init__(self, d_model=16, n_heads=2, masked=True):
         super().__init__()
         if d_model % n_heads:
@@ -43,7 +40,6 @@ class CausalSelfAttention(nn.Module):
 
 
 class DecoderBlock(nn.Module):
-    """Residual attention and feed-forward block, with post-normalization."""
     def __init__(self, d_model=16, n_heads=2, ff_width=128, masked=True):
         super().__init__()
         self.attn = CausalSelfAttention(d_model, n_heads, masked)
@@ -57,7 +53,6 @@ class DecoderBlock(nn.Module):
 
 
 class WindowedMFDS(nn.Module):
-    """Shared-coordinate windows; only the final token represents the target state."""
     def __init__(self, input_min, input_max, dt, *, window_size=12, thermal=True,
                  geometry='circle', radius=0.5, center=(0., 0.), sigma=0.5,
                  d_model=16, n_heads=2, num_layers=2, ff_width=128,
@@ -93,7 +88,6 @@ class WindowedMFDS(nn.Module):
         h = self.fourier_linear(torch.cat((phase.sin(), phase.cos()), -1)) + self.pos_linear(z)
         if self.geo_linear is not None:
             xy = windows[..., :2] - self.center
-            # Geometry is evaluated in physical nondimensional coordinates, not min-max coordinates.
             radial = (xy.square().sum(-1, keepdim=True) + 1e-12).sqrt()
             r = radial if self.geometry == 'circle' else xy.abs().amax(-1, keepdim=True)
             decay = (-2 * (r - self.radius).clamp_min(0)).exp()
@@ -101,7 +95,6 @@ class WindowedMFDS(nn.Module):
         return h
 
     def forward(self, xyt):
-        # Build every token from the same differentiable target coordinates.
         xy = xyt[:, None, :2].expand(-1, self.offsets.numel(), -1)
         t = xyt[:, None, 2:3] + self.offsets[None, :, None]
         h = self.embed(torch.cat((xy, t), -1))
@@ -144,7 +137,6 @@ def residuals(model, xyt, reynolds, prandtl, richardson):
 
 
 def load_data(path, thermal):
-    """Read MAT or NPZ rows [x,y,t,p,u,v,(theta)] in any row order."""
     if Path(path).suffix.lower() == '.mat':
         data = sio.loadmat(path)
     else:
@@ -154,7 +146,6 @@ def load_data(path, thermal):
     ncol = 7 if thermal else 6
     if full.ndim != 2 or full.shape[1] != ncol or not np.isfinite(full).all():
         raise ValueError(f'full must be a finite N x {ncol} array.')
-    # Group by spatial coordinate and time, without relying on MATLAB row layout.
     xy, inv = np.unique(full[:, :2], axis=0, return_inverse=True)
     times, ti = np.unique(full[:, 2], return_inverse=True)
     order = np.lexsort((ti, inv))
@@ -177,7 +168,6 @@ def sample_pde(xy, times, n, geometry, radius, center, rng):
     blocks = []
     for t in times:
         points = lhs_sample(n, low, high, rng)
-        # Replace points that fall inside the solid. The accepted set is not an exact LHS.
         bad = ~fluid_mask(points, geometry, radius, center)
         while bad.any():
             points[bad] = rng.uniform(low, high, size=(bad.sum(), 2))
@@ -187,7 +177,6 @@ def sample_pde(xy, times, n, geometry, radius, center, rng):
 
 
 def boundary_loss(model, rows, device):
-    """Rows: x,y,t,field,derivative,target. Fields: u,v,p,theta; derivative: 0=value,1=dx,2=dy."""
     coords = torch.as_tensor(rows[:, :3], device=device).requires_grad_(True)
     fields, _ = mixed_fields(model, coords)
     errors = []
@@ -267,7 +256,6 @@ def train(args):
     model = WindowedMFDS(lo, hi, dt, thermal=thermal, geometry=args.geometry, radius=args.radius,
                          center=args.center, window_size=args.window_size, sigma=args.sigma).to(device)
     opt = torch.optim.Adam(model.parameters(), lr=1e-3)
-    # Four cosine cycles with relative lengths 1:2:4:8, as in the proof figure.
     scheduler = torch.optim.lr_scheduler.CosineAnnealingWarmRestarts(opt, T_0=max(1, args.steps//15), T_mult=2, eta_min=1e-6)
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -300,7 +288,6 @@ def train(args):
             log.write(f'{step+1},{lr},{loss.item()},{lg.item()},{lb.item()},{ld.item()}\n')
             if (step+1) % args.log_interval == 0 or step == 0:
                 print(f'Step {step+1}: loss={loss.item():.6g}')
-    # Fixed final checkpoint; full-field labels never select the model.
     torch.save({'model':model.state_dict(), 'config':config}, out/'model.pt')
     model.eval()
     test_x = np.column_stack((xy, np.full(len(xy), times[-1], dtype=np.float32)))
@@ -321,7 +308,7 @@ def train(args):
 
 
 def parse_args():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = argparse.ArgumentParser(description='Basic MFDS-PINN implementation for nondimensional two-dimensional wakes.')
     p.add_argument('--data', required=True)
     p.add_argument('--output-dir', default='runs/basic')
     p.add_argument('--device', default='')
