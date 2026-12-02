@@ -12,8 +12,12 @@ and a stream-function–pressure–stress formulation.
 
 ## Data
 
-The reference data include publicly available datasets from open-source
-platforms and numerical simulation data.
+The isothermal circular-cylinder wake benchmark at Re = 180 uses
+[CFDBench](https://github.com/luo-yining/CFDBench), cited as reference [33]
+in the paper. The study also uses numerical simulation data.
+
+- [Interpolated cylinder-flow data on Hugging Face](https://huggingface.co/datasets/chen-yingfa/CFDBench/tree/main/cylinder)
+- [CFDBench raw data archive on Hugging Face](https://huggingface.co/datasets/chen-yingfa/CFDBench-raw)
 
 Datasets are not included in this repository. Running the code requires
 compatible `.mat` or `.npz` input data.
